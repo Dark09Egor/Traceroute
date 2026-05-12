@@ -8,20 +8,20 @@ using System.Runtime.InteropServices;
 
 class Traceroute
 {
-    // Структура ICMP-заголовка (упакована в памяти)
+    // Структура ICMP-заголовка 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     struct IcmpHeader
     {
-        public byte Type;        // 8 для Echo Request, 0 для Echo Reply
+        public byte Type;        // 8 Request, 0 Reply
         public byte Code;        // 0
         public ushort Checksum;  // Контрольная сумма
-        public ushort Identifier; // ID процесса
+        public ushort Identifier; // ID 
         public ushort SequenceNumber;
 
-        // Данные идут после заголовка (можно добавить отдельно)
+        
     }
 
-    // Структура IP-заголовка (упрощенная, для разбора ответов)
+    // Структура IP-заголовка 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     struct IpHeader
     {
@@ -35,7 +35,7 @@ class Traceroute
         public ushort Checksum;
         public uint SourceAddress;
         public uint DestinationAddress;
-        // Опции и данные идут после
+        
     }
 
     // Структура ICMP-заголовка в ответе
@@ -68,7 +68,7 @@ class Traceroute
             Console.WriteLine("Maximum 30 hops:");
             Console.WriteLine();
 
-            // Запускаем трассировку
+            // Запуск
             RunTraceroute(targetIp);
         }
         catch (Exception ex)
@@ -79,11 +79,11 @@ class Traceroute
 
     static IPAddress ResolveHost(string host)
     {
-        // Если уже IP-адрес
+        // Если уже есть IP-адрес
         if (IPAddress.TryParse(host, out IPAddress ip))
             return ip;
 
-        // Иначе разрешаем через DNS
+        // Через DNS
         IPHostEntry entry = Dns.GetHostEntry(host);
         if (entry.AddressList.Length > 0)
         {
@@ -105,7 +105,7 @@ class Traceroute
         const int packetsPerHop = 3;
         const int timeoutMs = 3000;
 
-        // Уникальный идентификатор для наших ICMP-пакетов (обычно PID)
+        // Уникальный идентификатор 
         ushort ourIdentifier = (ushort)Process.GetCurrentProcess().Id;
         ushort sequenceNumber = 1;
 
@@ -120,13 +120,13 @@ class Traceroute
 
             for (int attempt = 0; attempt < packetsPerHop; attempt++)
             {
-                // Создаем сокет для отправки и приема ICMP
+                // Сокет для отправки и приема ICMP
                 using (Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Raw, ProtocolType.Icmp))
                 {
-                    // Устанавливаем TTL для сокета
+                    // TTL для сокета
                     socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.IpTimeToLive, ttl);
 
-                    // Устанавливаем таймаут приема
+                    // Таймаут приема
                     socket.ReceiveTimeout = timeoutMs;
 
                     try
@@ -134,10 +134,10 @@ class Traceroute
                         // Привязываем сокет для получения ответов
                         socket.Bind(new IPEndPoint(IPAddress.Any, 0));
 
-                        // Формируем ICMP Echo Request пакет
+                        // ICMP Echo Request пакет
                         byte[] icmpPacket = BuildIcmpPacket(ourIdentifier, sequenceNumber);
 
-                        // Засекаем время отправки
+                        // Время отправки
                         var stopwatch = Stopwatch.StartNew();
 
                         // Отправляем пакет
@@ -191,11 +191,11 @@ class Traceroute
                     }
                 }
 
-                sequenceNumber++; // Увеличиваем sequence number для следующего пакета
-                Thread.Sleep(100); // Небольшая задержка между пакетами
+                sequenceNumber++; 
+                Thread.Sleep(100); 
             }
 
-            // Выводим результаты для текущего TTL
+            // Результаты для текущего TTL
             for (int i = 0; i < packetsPerHop; i++)
             {
                 if (hopTimes[i] >= 0)
@@ -230,7 +230,7 @@ class Traceroute
 
     static byte[] BuildIcmpPacket(ushort identifier, ushort sequenceNumber)
     {
-        // Размер данных (можно добавить timestamp или любые данные)
+        // Размер данных 
         const int dataSize = 32;
         byte[] data = new byte[dataSize];
 
@@ -238,15 +238,15 @@ class Traceroute
         for (int i = 0; i < dataSize; i++)
             data[i] = (byte)(i % 256);
 
-        // Вычисляем общий размер пакета: заголовок ICMP (8 байт) + данные
+        // Вычисляем общий размер пакета
         int packetSize = Marshal.SizeOf<IcmpHeader>() + dataSize;
         byte[] packet = new byte[packetSize];
 
         // Заполняем ICMP-заголовок
         IcmpHeader header = new IcmpHeader();
-        header.Type = 8;           // Echo Request
+        header.Type = 8;           
         header.Code = 0;
-        header.Checksum = 0;       // Сначала 0
+        header.Checksum = 0;       
         header.Identifier = identifier;
         header.SequenceNumber = sequenceNumber;
 
@@ -259,10 +259,10 @@ class Traceroute
         // Копируем данные
         Array.Copy(data, 0, packet, Marshal.SizeOf<IcmpHeader>(), dataSize);
 
-        // Вычисляем контрольную сумму ICMP (заголовок + данные)
+         
         ushort checksum = ComputeChecksum(packet, 0, packetSize);
 
-        // Подставляем контрольную сумму в пакет (первые 2 байта после Type и Code)
+        // Подставляем контрольную сумму в пакет 
         byte[] checksumBytes = BitConverter.GetBytes(checksum);
         packet[2] = checksumBytes[0];
         packet[3] = checksumBytes[1];
@@ -274,13 +274,13 @@ class Traceroute
     {
         long sum = 0;
 
-        // Суммируем по 2 байта (16 бит)
+        // Суммируем по 2 байта 
         for (int i = offset; i < length - 1; i += 2)
         {
             sum += BitConverter.ToUInt16(data, i);
         }
 
-        // Если нечетное количество байт, добавляем последний байт
+        
         if (length % 2 != 0)
         {
             sum += data[length - 1];
@@ -292,14 +292,14 @@ class Traceroute
             sum = (sum & 0xFFFF) + (sum >> 16);
         }
 
-        return (ushort)~sum; // Побитовое НЕ
+        return (ushort)~sum; 
     }
 
     static bool ParseIcmpResponse(byte[] buffer, int bytesReceived, ushort expectedId,
                                    ushort expectedSeq, IPAddress responderIp, IPAddress targetIp)
     {
-        // В ответе может быть IP-заголовок + ICMP
-        // Для простоты пропускаем IP-заголовок (20 байт для IPv4 без опций)
+        
+        
         int icmpOffset = 20;
 
         if (bytesReceived <= icmpOffset + Marshal.SizeOf<IcmpEchoHeader>())
@@ -319,11 +319,11 @@ class Traceroute
         }
 
         // Если это Time Exceeded от промежуточного роутера
-        // В этом случае внутри ICMP-пакета находится оригинальный ICMP Echo Request
+        
         if (icmpReply.Type == 11 && icmpReply.Code == 0)
         {
             // Проверяем, что вложенный ICMP - наш
-            int innerIcmpOffset = icmpOffset + 8 + 20; // ICMP заголовок (8) + IP заголовок (20)
+            int innerIcmpOffset = icmpOffset + 8 + 20; 
             if (bytesReceived > innerIcmpOffset + Marshal.SizeOf<IcmpEchoHeader>())
             {
                 IcmpEchoHeader innerIcmp;
